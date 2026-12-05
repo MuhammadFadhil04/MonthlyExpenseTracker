@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Catat pengeluaran dan pemasukan bulanan secara cepat dan privat langsung di browser dengan gamifikasi tanaman interaktif.">
+  <title>Monthly Expense Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310B981'/%3E%3Cpath d='M16 25V13m0 0c0-4.4 3.6-7 7-7 0 4.4-2.6 7-7 7Zm0 3c0-3.8-3-6-6-6 0 3.8 2.2 6 6 6Z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V10"/>
+            <path d="M12 10c0-4.5 3.5-7 7-7 0 4.5-2.5 7-7 7Z"/>
+            <path d="M12 14c0-3.8-3-6-6-6 0 3.8 2.2 6 6 6Z"/>
+          </svg>
+        </span>
+        <h1 class="brand-title">Monthly Expense Tracker</h1>
+      </div>
+
+      <div class="header-controls">
+        <nav class="month-picker" aria-label="Pilih bulan">
+          <button type="button" id="prev-month-btn" class="icon-btn" aria-label="Bulan sebelumnya" title="Bulan sebelumnya">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+          <span id="current-month-label" class="month-label tabular-nums">Desember 2026</span>
+          <button type="button" id="next-month-btn" class="icon-btn" aria-label="Bulan berikutnya" title="Bulan berikutnya">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+          <button type="button" id="today-month-btn" class="text-btn" hidden>Bulan Ini</button>
+        </nav>
+
+        <div class="utility-actions">
+          <button type="button" id="export-json-btn" class="util-btn" title="Ekspor cadangan data JSON">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Ekspor</span>
+          </button>
+          <button type="button" id="import-json-btn" class="util-btn" title="Impor data JSON">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span>Impor</span>
+          </button>
+          <input type="file" id="import-json-input" accept="application/json,.json" hidden>
+          <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="Ganti tema tampilan" title="Ganti tema Light/Dark">
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section class="summary-grid" aria-label="Ringkasan keuangan bulanan">
+      <article class="summary-card summary-balance">
+        <div class="summary-label-row">
+          <span class="summary-label">Sisa Saldo</span>
+          <span class="summary-period tabular-nums" id="summary-period-badge">Bulan Aktif</span>
+        </div>
+        <p id="summary-balance-value" class="summary-value summary-value-hero tabular-nums">Rp 0</p>
+      </article>
+
+      <article class="summary-card summary-income">
+        <div class="summary-label-row">
+          <span class="summary-label">Total Pemasukan</span>
+          <span class="summary-indicator indicator-income" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"/>
+              <polyline points="5 12 12 5 19 12"/>
+            </svg>
+          </span>
+        </div>
+        <p id="summary-income-value" class="summary-value text-income tabular-nums">Rp 0</p>
+      </article>
+
+      <article class="summary-card summary-expense">
+        <div class="summary-label-row">
+          <span class="summary-label">Total Pengeluaran</span>
+          <span class="summary-indicator indicator-expense" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <polyline points="19 12 12 19 5 12"/>
+            </svg>
+          </span>
+        </div>
+        <p id="summary-expense-value" class="summary-value text-expense tabular-nums">Rp 0</p>
+      </article>
+    </section>
+
+    <div class="workspace-grid">
+      <aside class="secondary-column">
+        <section class="card plant-card" aria-labelledby="plant-heading">
+          <div class="card-header">
+            <h2 id="plant-heading" class="section-title">Tanaman Keuangan</h2>
+            <span id="plant-stage-badge" class="stage-badge tabular-nums">Tahap 1/5 · Benih</span>
+          </div>
+
+          <button type="button" id="plant-stage-visual" class="plant-stage-box" aria-label="Visual tanaman interaktif, klik untuk menyapa tanaman">
+            <!-- Inline SVG tanaman dirender oleh app.js -->
+          </button>
+
+          <p id="plant-stage-desc" class="plant-desc">Catat transaksi pertama untuk menyiram benih dan mulai menumbuhkan tanamanmu.</p>
+
+          <div class="plant-progress-wrap">
+            <div class="plant-progress-meta">
+              <span id="plant-points-label" class="tabular-nums">0 transaksi tercatat</span>
+              <span id="plant-progress-text" class="tabular-nums">0 / 1 menuju Tunas</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Progres pertumbuhan tanaman" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="plant-progress-bar">
+              <div class="progress-fill" id="plant-progress-fill"></div>
+            </div>
+          </div>
+
+          <ol class="milestone-strip" id="plant-milestones" aria-label="Tahapan pertumbuhan tanaman">
+            <li data-stage="0" class="is-active">Benih</li>
+            <li data-stage="1">Tunas</li>
+            <li data-stage="2">Muda</li>
+            <li data-stage="3">Berbunga</li>
+            <li data-stage="4">Berbuah</li>
+          </ol>
+        </section>
+
+        <section class="card category-card" aria-labelledby="category-heading">
+          <div class="card-header">
+            <h2 id="category-heading" class="section-title">Ringkasan Pengeluaran</h2>
+            <span id="category-total-label" class="meta-text tabular-nums">Rp 0</span>
+          </div>
+          <div id="category-breakdown-list" class="category-list">
+            <!-- Diisi dinamis oleh app.js -->
+          </div>
+        </section>
+      </aside>
+
+      <section class="card history-card" aria-labelledby="history-heading">
+        <div class="card-header history-header">
+          <h2 id="history-heading" class="section-title">Riwayat Transaksi</h2>
+          <button type="button" id="desktop-add-btn" class="btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Catat Transaksi</span>
+          </button>
+        </div>
+
+        <div class="filter-bar" aria-label="Filter transaksi">
+          <div class="filter-type-group" role="group" aria-label="Filter tipe transaksi">
+            <button type="button" class="filter-chip is-active" data-filter-type="all" aria-pressed="true">Semua</button>
+            <button type="button" class="filter-chip" data-filter-type="expense" aria-pressed="false">Pengeluaran</button>
+            <button type="button" class="filter-chip" data-filter-type="income" aria-pressed="false">Pemasukan</button>
+          </div>
+
+          <div class="filter-selects">
+            <select id="filter-category" class="filter-select" aria-label="Filter kategori">
+              <option value="all">Semua Kategori</option>
+            </select>
+            <select id="filter-account" class="filter-select" aria-label="Filter akun atau dompet">
+              <option value="all">Semua Akun</option>
+            </select>
+            <button type="button" id="reset-filters-btn" class="text-btn" hidden>Reset</button>
+          </div>
+        </div>
+
+        <div id="transaction-list" class="transaction-list">
+          <!-- Diisi dinamis oleh app.js -->
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <button type="button" id="fab-add-btn" class="fab" aria-label="Tambah transaksi baru">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="12" y1="5" x2="12" y2="19"/>
+      <line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </button>
+
+  <div id="tx-modal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="tx-modal-title">
+      <div class="modal-header">
+        <h2 id="tx-modal-title" class="section-title">Catat Transaksi</h2>
+        <button type="button" id="tx-modal-close" class="icon-btn" aria-label="Tutup form">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="tx-form" class="tx-form" novalidate>
+        <input type="hidden" id="tx-id">
+
+        <div class="type-switch" role="group" aria-label="Tipe transaksi">
+          <button type="button" class="type-option is-active" data-type="expense" aria-pressed="true">Pengeluaran</button>
+          <button type="button" class="type-option" data-type="income" aria-pressed="false">Pemasukan</button>
+        </div>
+
+        <div class="form-field">
+          <label for="tx-amount">Nominal (Rp)</label>
+          <input type="number" id="tx-amount" class="tabular-nums" min="1" step="any" inputmode="numeric" placeholder="Contoh: 45000" required>
+          <span id="tx-amount-preview" class="field-hint tabular-nums">Rp 0</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="tx-category">Kategori</label>
+            <select id="tx-category" required></select>
+          </div>
+          <div class="form-field">
+            <label for="tx-account">Akun / Dompet</label>
+            <select id="tx-account" required></select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="tx-date">Tanggal</label>
+          <input type="date" id="tx-date" class="tabular-nums" required>
+        </div>
+
+        <div class="form-field">
+          <label for="tx-note">Catatan <span class="optional-tag">(opsional)</span></label>
+          <input type="text" id="tx-note" maxlength="120" placeholder="Contoh: Makan siang, bayar listrik...">
+        </div>
+
+        <p id="tx-form-error" class="form-error" role="alert" hidden></p>
+
+        <div class="form-actions">
+          <button type="button" id="tx-cancel-btn" class="btn-secondary">Batal</button>
+          <button type="submit" id="tx-submit-btn" class="btn-primary">Simpan Transaksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="./assets/js/app.js"></script>
+</body>
+</html>

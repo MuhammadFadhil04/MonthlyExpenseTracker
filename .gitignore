@@ -1,0 +1,16 @@
+# Local agent & tool configs
+.agent/
+.agents/
+.impeccable/
+
+# Secrets & local overrides
+.env
+.env.*
+*.local
+*.key
+*.pem
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
