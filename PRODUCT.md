@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Static HTML5, CSS3, and Vanilla JavaScript (ES6+) with inline SVG and zero bundler, deployed to GitHub Pages (per README.md, GEMINI.md, and DEPLOYMENT.md).
+Vite + React + Tailwind CSS v4 static deployable web app (base: './', GitHub Pages via GitHub Actions, also ready for Cloudflare Pages / Vercel / Netlify).
 
 ## Users
 

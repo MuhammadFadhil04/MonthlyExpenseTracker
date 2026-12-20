@@ -3,6 +3,10 @@
 .agents/
 .impeccable/
 
+# Dependencies & build output
+node_modules/
+dist/
+
 # Secrets & local overrides
 .env
 .env.*

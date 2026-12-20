@@ -8,23 +8,30 @@ Dokumen ini menjadi acuan standar antarmuka (*UI/UX*) dan struktur data untuk ap
 - **Keterbacaan Angka Tinggi:** Nominal uang adalah informasi paling krusial. Gunakan font dengan angka sejajar (`tabular-nums`) agar deretan nominal mudah dibandingkan.
 - **Hierarki Visual Jelas:** Bedakan secara tegas antara pemasukan, pengeluaran, dan sisa anggaran bulanan.
 
-## 2. Palet Warna
+## 2. Palet Warna (Silky Velvet Maroon + Warm Ivory)
 
-| Token | Fungsi | Light Mode | Dark Mode |
-| :--- | :--- | :--- | :--- |
-| `--bg-primary` | Latar belakang utama | `#F8FAFC` | `#0F172A` |
-| `--bg-surface` | Kartu (*card*) & modal | `#FFFFFF` | `#1E293B` |
-| `--text-primary` | Teks utama & nominal | `#0F172A` | `#F8FAFC` |
-| `--text-secondary` | Label, tanggal, catatan | `#64748B` | `#94A3B8` |
-| `--color-income` | Pemasukan / saldo aman | `#10B981` | `#34D399` |
-| `--color-expense` | Pengeluaran | `#EF4444` | `#F87171` |
-| `--color-accent` | Tombol aksi utama (*CTA*) | `#2563EB` | `#3B82F6` |
-| `--border-subtle` | Garis pemisah & border kartu | `#E2E8F0` | `#334155` |
+Aplikasi menggunakan palet editorial **Silky Velvet Maroon** sebagai kanvas utama (gradasi mesh lembut tanpa unsur navy), kartu & tombol aksi header **Warm Ivory**, serta teks **Deep Espresso-Burgundy**:
+
+| Token | Fungsi | Nilai |
+| :--- | :--- | :--- |
+| `--bg-primary` | Kanvas utama (*Silky Velvet Maroon*) | `#5E1322` |
+| `--bg-surface` | Permukaan kartu, modal, & tombol header (*Warm Ivory*) | `#FAF6F0` |
+| `--bg-subtle` | Input & area sekunder (*Warm Parchment*) | `#F2E9E1` |
+| `--bg-chrome` | Header & navigasi maroon translusen | `rgba(74, 14, 26, 0.9)` |
+| `--text-primary` | Teks utama & nominal (*Espresso Burgundy*) | `#2D0F18` |
+| `--text-secondary` | Label, tanggal, catatan (*Mauve Taupe*) | `#6E4A54` |
+| `--color-ivory-btn-text` | Teks tombol Warm Ivory (*Deep Burgundy*) | `#4A0E1B` |
+| `--color-accent` | CTA di dalam kartu/modal (*Deep Burgundy*) | `#6E182A` |
+| `--color-gold` | Sorotan aktif (*Burnished Brass*) | `#8E5B17` |
+| `--color-gold-on-maroon` | Sorotan aktif di header/nav maroon | `#F0D3A0` |
+| `--color-income` | Pemasukan / saldo aman | `#059669` |
+| `--color-expense` | Pengeluaran | `#B91C1C` |
+| `--border-subtle` | Garis pemisah *hairline* | `rgba(74, 14, 27, 0.12)` |
 
 ## 3. Tipografi
 
-- **Font Utama:** `Inter`, `Plus Jakarta Sans`, atau sistem *sans-serif* bawaan (`system-ui, -apple-system, sans-serif`).
-- **Aturan Angka:** Wajib menerapkan `font-variant-numeric: tabular-nums;` pada seluruh elemen nominal mata uang dan tanggal.
+- **Font Display / Judul:** `Newsreader` (editorial serif) untuk judul bagian dan nominal saldo utama.
+- **Font UI / Angka:** `DM Sans` (`system-ui, -apple-system, sans-serif`) dengan `font-variant-numeric: tabular-nums;` pada seluruh nominal mata uang dan tanggal.
 - **Skala Ukuran:**
   - Total Saldo / Pengeluaran Utama: `1.75rem` (28px), Bold (`700`)
   - Judul Bagian (*Section Header*): `1.125rem` (18px), SemiBold (`600`)
