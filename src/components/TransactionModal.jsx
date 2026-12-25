@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, formatIDR, getTodayISO, isValidDateISO } from '../lib/finance';
-import { CloseIcon } from './Icons';
+import { closeTopLayer } from '../lib/dialog';
+import { CategoryIcon, CloseIcon, DropletIcon, getCategoryColor } from './Icons';
 
-const QUICK_AMOUNTS = [10000, 25000, 50000, 100000];
+const QUICK_AMOUNTS = [10000, 25000, 50000, 100000, 250000];
 
 export function TransactionModal({ isOpen, editingTx, activeMonth, accounts, onSave, onClose }) {
   const [type, setType] = useState('expense');
@@ -18,30 +19,44 @@ export function TransactionModal({ isOpen, editingTx, activeMonth, accounts, onS
   const lastFocusedRef = useRef(null);
 
   useEffect(() => {
-    if (!isOpen) return;
-    lastFocusedRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
 
-    if (editingTx) {
-      setType(editingTx.type);
-      setAmount(String(editingTx.amount));
-      setCategory(editingTx.category);
-      setAccount(editingTx.account);
-      setDate(editingTx.date);
-      setNote(editingTx.note || '');
-    } else {
-      setType('expense');
-      setAmount('');
-      setCategory(CATEGORIES.expense[0]);
-      setAccount(accounts[0] || 'Tunai');
-      const today = getTodayISO();
-      setDate(today.startsWith(activeMonth) ? today : `${activeMonth}-01`);
-      setNote('');
+    if (isOpen) {
+      lastFocusedRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+      if (editingTx) {
+        setType(editingTx.type);
+        setAmount(String(editingTx.amount));
+        setCategory(editingTx.category);
+        setAccount(editingTx.account);
+        setDate(editingTx.date);
+        setNote(editingTx.note || '');
+      } else {
+        setType('expense');
+        setAmount('');
+        setCategory(CATEGORIES.expense[0]);
+        setAccount(accounts[0] || 'Tunai');
+        const today = getTodayISO();
+        setDate(today.startsWith(activeMonth) ? today : `${activeMonth}-01`);
+        setNote('');
+      }
+      setError('');
+
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+      setTimeout(() => amountInputRef.current?.focus(), 20);
+    } else if (dialog.open) {
+      closeTopLayer(dialog);
     }
-    setError('');
-    setTimeout(() => amountInputRef.current?.focus(), 0);
   }, [isOpen, editingTx, activeMonth, accounts]);
 
-  const handleClose = () => {
+  const handleClose = async () => {
+    const dialog = dialogRef.current;
+    if (dialog && dialog.open) {
+      await closeTopLayer(dialog);
+    }
     onClose();
     if (lastFocusedRef.current && document.contains(lastFocusedRef.current)) {
       lastFocusedRef.current.focus();
@@ -49,39 +64,10 @@ export function TransactionModal({ isOpen, editingTx, activeMonth, accounts, onS
     lastFocusedRef.current = null;
   };
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        handleClose();
-        return;
-      }
-      if (event.key !== 'Tab' || !dialogRef.current) return;
-      const focusables = Array.from(
-        dialogRef.current.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled])')
-      );
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !dialogRef.current.contains(document.activeElement))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !dialogRef.current.contains(document.activeElement))) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [isOpen]);
-
-  if (!isOpen) return null;
+  const handleCancel = (event) => {
+    event.preventDefault();
+    handleClose();
+  };
 
   const categoryOptions = [...CATEGORIES[type]];
   if (category && !categoryOptions.includes(category)) {
@@ -138,45 +124,51 @@ export function TransactionModal({ isOpen, editingTx, activeMonth, accounts, onS
   const previewAmount = Number(amount);
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
       id="tx-modal"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--bg-backdrop)] p-0 sm:items-center sm:p-5"
+      aria-labelledby="tx-modal-title"
+      className="app-dialog"
+      onCancel={handleCancel}
       onClick={(e) => {
-        if (e.target === e.currentTarget) handleClose();
+        if (e.target === dialogRef.current) handleClose();
       }}
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tx-modal-title"
-        className="max-h-[92vh] w-full max-w-[520px] overflow-y-auto rounded-t-2xl border border-[var(--border-strong)] bg-[var(--bg-modal)] px-[18px] pt-5 pb-6 shadow-[var(--shadow-float)] sm:rounded-2xl sm:p-6"
-      >
+      <div className="px-5 pt-5 pb-6 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
-          <h2 id="tx-modal-title" className="font-display m-0 text-[1.25rem] font-medium">
-            {editingTx ? 'Edit Transaksi' : 'Catat Transaksi'}
-          </h2>
+          <div>
+            <h2 id="tx-modal-title" className="font-display m-0 text-[1.35rem] font-medium tracking-[-0.015em]">
+              {editingTx ? 'Edit Transaksi' : 'Catat Transaksi'}
+            </h2>
+            {!editingTx && (
+              <p className="m-0 mt-0.5 inline-flex items-center gap-1 text-[0.75rem] font-medium text-[var(--color-income-text)]">
+                <DropletIcon size={12} />
+                <span>Setiap transaksi menyiram tanaman keuanganmu</span>
+              </p>
+            )}
+          </div>
           <button
             type="button"
             id="tx-modal-close"
             onClick={handleClose}
             aria-label="Tutup form"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] lg:min-h-[36px] lg:min-w-[36px]"
+            className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] lg:min-h-[36px] lg:min-w-[36px]"
           >
             <CloseIcon />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5" noValidate>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          {/* Type segmented toggle */}
           <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[var(--bg-subtle)] p-1" role="group" aria-label="Tipe transaksi">
             <button
               type="button"
               aria-pressed={type === 'expense'}
               onClick={() => handleTypeSwitch('expense')}
-              className={`min-h-[40px] rounded-lg text-[0.875rem] font-semibold transition-colors ${
+              className={`min-h-[40px] rounded-lg text-[0.875rem] font-semibold transition-all ${
                 type === 'expense'
-                  ? 'bg-[var(--bg-modal)] text-[var(--color-expense-text)] shadow-[var(--shadow-card)]'
-                  : 'text-[var(--text-secondary)]'
+                  ? 'bg-[var(--bg-surface-elevated)] text-[var(--color-expense-text)] shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               Pengeluaran
@@ -185,18 +177,30 @@ export function TransactionModal({ isOpen, editingTx, activeMonth, accounts, onS
               type="button"
               aria-pressed={type === 'income'}
               onClick={() => handleTypeSwitch('income')}
-              className={`min-h-[40px] rounded-lg text-[0.875rem] font-semibold transition-colors ${
+              className={`min-h-[40px] rounded-lg text-[0.875rem] font-semibold transition-all ${
                 type === 'income'
-                  ? 'bg-[var(--bg-modal)] text-[var(--color-income-text)] shadow-[var(--shadow-card)]'
-                  : 'text-[var(--text-secondary)]'
+                  ? 'bg-[var(--bg-surface-elevated)] text-[var(--color-income-text)] shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               Pemasukan
             </button>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="tx-amount" className="text-[0.8125rem] font-semibold">Nominal (Rp)</label>
+          {/* Hero Amount Input */}
+          <div className="flex flex-col gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 p-3.5">
+            <div className="flex items-center justify-between">
+              <label htmlFor="tx-amount" className="text-[0.75rem] font-semibold text-[var(--text-secondary)]">
+                Nominal (IDR)
+              </label>
+              <span
+                className={`text-[0.8125rem] font-semibold tabular-nums ${
+                  type === 'income' ? 'text-[var(--color-income-text)]' : 'text-[var(--color-expense-text)]'
+                }`}
+              >
+                {Number.isFinite(previewAmount) && previewAmount > 0 ? formatIDR(previewAmount) : 'Rp 0'}
+              </span>
+            </div>
             <input
               ref={amountInputRef}
               id="tx-amount"
@@ -204,49 +208,80 @@ export function TransactionModal({ isOpen, editingTx, activeMonth, accounts, onS
               min="1"
               step="any"
               inputMode="numeric"
-              placeholder="Contoh: 45000"
+              placeholder="0"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               required
               aria-invalid={Boolean(error)}
               aria-describedby={error ? 'tx-form-error' : undefined}
-              className="min-h-[44px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-[0.9375rem] tabular-nums focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none"
+              className="font-display min-h-[48px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3.5 py-2 text-[1.5rem] font-semibold tracking-[-0.02em] text-[var(--text-primary)] tabular-nums focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none"
             />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[0.8125rem] text-[var(--text-secondary)] tabular-nums">
-                {Number.isFinite(previewAmount) && previewAmount > 0 ? formatIDR(previewAmount) : 'Rp 0'}
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {QUICK_AMOUNTS.map((val) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => handleQuickAdd(val)}
-                    className="min-h-[36px] rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[0.75rem] font-semibold text-[var(--text-secondary)] tabular-nums hover:border-[var(--color-accent)] hover:text-[var(--text-primary)] sm:min-h-[32px]"
-                  >
-                    +{val / 1000}rb
-                  </button>
-                ))}
-              </div>
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_AMOUNTS.map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => handleQuickAdd(val)}
+                  className="min-h-[32px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 text-[0.75rem] font-semibold text-[var(--text-secondary)] tabular-nums transition-colors hover:border-[var(--color-gold)] hover:text-[var(--text-primary)]"
+                >
+                  +{val / 1000}rb
+                </button>
+              ))}
+              {amount && (
+                <button
+                  type="button"
+                  onClick={() => setAmount('')}
+                  className="min-h-[32px] rounded-lg px-2.5 text-[0.75rem] font-semibold text-[var(--color-expense-text)] hover:bg-[var(--color-expense-soft)]"
+                >
+                  Reset
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="tx-category" className="text-[0.8125rem] font-semibold">Kategori</label>
-              <select
-                id="tx-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                required
-                className="min-h-[44px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-[0.9375rem] focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none"
-              >
-                {categoryOptions.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
+          {/* Category Quick Chips + Accessible Select */}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="tx-category" className="text-[0.8125rem] font-semibold">Kategori</label>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Pilih kategori cepat">
+              {categoryOptions.map((cat) => {
+                const active = cat === category;
+                const col = getCategoryColor(cat);
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(cat)}
+                    aria-pressed={active}
+                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-[0.75rem] font-medium transition-all ${
+                      active
+                        ? 'border-transparent font-semibold text-white shadow-xs'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                    style={active ? { backgroundColor: col } : undefined}
+                  >
+                    <CategoryIcon category={cat} size={13} />
+                    <span>{cat}</span>
+                  </button>
+                );
+              })}
             </div>
+            {/* Kept synchronized for standard select workflows & assistive tech */}
+            <select
+              id="tx-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              required
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+            >
+              {categoryOptions.map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </div>
 
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="tx-account" className="text-[0.8125rem] font-semibold">Akun / Dompet</label>
               <select
@@ -254,25 +289,25 @@ export function TransactionModal({ isOpen, editingTx, activeMonth, accounts, onS
                 value={account}
                 onChange={(e) => setAccount(e.target.value)}
                 required
-                className="min-h-[44px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-[0.9375rem] focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-[0.9375rem] focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none"
               >
                 {accountOptions.map((acc) => (
                   <option key={acc} value={acc}>{acc}</option>
                 ))}
               </select>
             </div>
-          </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="tx-date" className="text-[0.8125rem] font-semibold">Tanggal</label>
-            <input
-              id="tx-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-              className="min-h-[44px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-[0.9375rem] tabular-nums focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none"
-            />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="tx-date" className="text-[0.8125rem] font-semibold">Tanggal</label>
+              <input
+                id="tx-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+                className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-[0.9375rem] tabular-nums focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none"
+              />
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -283,15 +318,15 @@ export function TransactionModal({ isOpen, editingTx, activeMonth, accounts, onS
               id="tx-note"
               type="text"
               maxLength={120}
-              placeholder="Contoh: Makan siang, bayar listrik..."
+              placeholder="Contoh: Kopi susu, makan siang, bayar listrik..."
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="min-h-[44px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-[0.9375rem] focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2 text-[0.9375rem] focus:border-[var(--color-accent)] focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none"
             />
           </div>
 
           {error && (
-            <p id="tx-form-error" role="alert" className="m-0 rounded-lg bg-[var(--color-expense-soft)] px-3 py-2.5 text-[0.8125rem] font-medium text-[var(--color-expense-text)]">
+            <p id="tx-form-error" role="alert" className="m-0 rounded-xl bg-[var(--color-expense-soft)] px-3.5 py-2.5 text-[0.8125rem] font-medium text-[var(--color-expense-text)]">
               {error}
             </p>
           )}
@@ -306,13 +341,17 @@ export function TransactionModal({ isOpen, editingTx, activeMonth, accounts, onS
             </button>
             <button
               type="submit"
-              className="motion-press min-h-[44px] rounded-xl bg-[var(--color-accent)] px-3.5 text-[0.875rem] font-semibold text-white hover:bg-[var(--color-accent-hover)] active:scale-[0.98]"
+              className={`motion-press min-h-[44px] rounded-xl px-3.5 text-[0.875rem] font-semibold transition-colors active:scale-[0.98] ${
+                type === 'income'
+                  ? 'bg-[var(--color-income)] text-white hover:opacity-90'
+                  : 'bg-[var(--color-accent)] text-[var(--text-on-accent)] hover:bg-[var(--color-accent-hover)]'
+              }`}
             >
               {editingTx ? 'Perbarui Transaksi' : 'Simpan Transaksi'}
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </dialog>
   );
 }
